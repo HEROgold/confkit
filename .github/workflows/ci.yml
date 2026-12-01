@@ -33,6 +33,7 @@ jobs:
   changes:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -65,7 +66,7 @@ jobs:
           - "3.12"
           - "3.13"
           - "3.14"
-    uses: HEROgold/workflows/.github/workflows/test.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/test.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
     with:
@@ -77,7 +78,7 @@ jobs:
   lint:
     needs: changes
     if: needs.changes.outputs.lint == 'true'
-    uses: HEROgold/workflows/.github/workflows/lint.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/lint.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
     with:
@@ -93,7 +94,7 @@ jobs:
   public-api:
     needs: changes
     if: needs.changes.outputs.public-api == 'true'
-    uses: HEROgold/workflows/.github/workflows/public-api.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/public-api.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
     with:
@@ -103,20 +104,20 @@ jobs:
 
   gitleaks:
     if: github.event.action != 'closed'
-    uses: HEROgold/workflows/.github/workflows/gitleaks.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/gitleaks.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
 
   workflow-lint:
     if: github.event.action != 'closed'
-    uses: HEROgold/workflows/.github/workflows/workflow-lint.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/workflow-lint.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
 
   docs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
-    uses: HEROgold/workflows/.github/workflows/docs.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/docs.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
 
@@ -129,7 +130,7 @@ jobs:
     if: always() && (github.event.action == 'closed' || needs.docs.result == 'success')
     concurrency:
       group: gh-pages-${{ github.event.pull_request.number || 'master' }}
-    uses: HEROgold/workflows/.github/workflows/docs-publish.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/docs-publish.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: write
       pull-requests: write
@@ -139,7 +140,7 @@ jobs:
   coverage:
     needs: changes
     if: github.event_name == 'push' && needs.changes.outputs.coverage == 'true'
-    uses: HEROgold/workflows/.github/workflows/coverage.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/coverage.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: read
     with:
@@ -167,7 +168,7 @@ jobs:
   release:
     needs: all-checks
     if: always() && github.event_name == 'push' && needs.all-checks.result == 'success'
-    uses: HEROgold/workflows/.github/workflows/release.yml@7fa83832879872517776e70f2b5c18f180e21421 # v1.0.0
+    uses: HEROgold/workflows/.github/workflows/release.yml@e9117706898bde900251f248acfd646f70263101 # v1.1.0
     permissions:
       contents: write
     with:
