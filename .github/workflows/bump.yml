@@ -24,9 +24,9 @@ jobs:
       issues: write # bump-by-label creates the Major, Minor and Patch labels when missing
     steps:
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Bump by label
-        uses: HEROgold/bump-by-label@69f8e8ff8c4392434ce1cbfcdc95b9ddf0426b9e # v5.1.0
+        uses: HEROgold/bump-by-label@7273ddd105ed4a9a3de40c08db689099f2133d0e # v5.1.1
         with:
           mode: branch
           command: uv version --no-sync --bump
