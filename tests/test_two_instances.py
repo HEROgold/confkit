@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -51,5 +52,10 @@ def test_two_instances_share_values_and_on_file_change_called() -> None:
         # reading from a2 should reflect the updated value
         assert a2.debug is True
 
-        # the descriptor-level handler should have been called at least once
-        assert any(ev[0] in ("get", "set") for ev in events)
+        # confkit's own write is not a change on disk; an edit by someone else is
+        assert events == []
+        config_file.write_text("[AppConfigLocal]\ndebug = False\n")
+        stat = config_file.stat()
+        os.utime(config_file, (stat.st_atime, stat.st_mtime + 5))
+        assert a2.debug is False
+        assert events == [("get", True, False)]

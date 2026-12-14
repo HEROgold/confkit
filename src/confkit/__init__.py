@@ -29,6 +29,7 @@ from .data_types import (
     TimeDelta,
     Tuple,
 )
+from .event import Event, SettingChange, Subscribers
 from .exceptions import ConfigPathConflictError, InvalidConverterError, InvalidDefaultError
 
 __all__ = [
@@ -42,6 +43,7 @@ __all__ = [
     "DateTime",
     "Dict",
     "Enum",
+    "Event",
     "Float",
     "Hex",
     "IntEnum",
@@ -54,8 +56,10 @@ __all__ = [
     "Octal",
     "Optional",
     "Set",
+    "SettingChange",
     "StrEnum",
     "String",
+    "Subscribers",
     "Time",
     "TimeDelta",
     "Tuple",

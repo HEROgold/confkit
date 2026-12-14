@@ -20,6 +20,27 @@ This section provides curated guidance around the core `Config` descriptor and i
 
 - [Config.validate_types](/confkit/api/confkit.html#Config.validate_types)
 - [Config.write_on_edit](/confkit/api/confkit.html#Config.write_on_edit)
+- [Config.create_file](/confkit/api/confkit.html#Config.create_file) – Set to `False` to make the file optional: confkit never creates it, and writes to it only while it exists.
+
+## Scopes
+
+`set_file` gives a class a scope: the file, one parser for it, and a watcher. Every subclass that doesn't call `set_file` itself shares that scope, including its parser, so all of them read and write one copy of the file. A subclass that calls `set_file` gets a scope of its own. Settings such as `write_on_edit` and `create_file` are inherited the normal way: a value set in a class body is kept, and a later change on a parent reaches subclasses that don't set their own.
+
+## File changes
+
+When the file changes on disk, confkit re-reads it the next time a setting of that scope is read or set, and notifies [Config.file_changed](/confkit/api/confkit.html#Config.file_changed) once with every setting whose text changed. confkit's own writes don't count as changes.
+
+```python
+from confkit.event import SettingChange
+
+def reconnect(changes: tuple[SettingChange, ...]) -> None:
+    for change in changes:
+        print(f"{change.section}.{change.setting}: {change.old!r} -> {change.new!r}")
+
+AppConfig.file_changed.subscribe(reconnect)
+```
+
+`file_changed` is a `Subscribers`, confkit's implementation of the `Event` protocol in `confkit.event`. Subscribers run during the read or set that noticed the change, so an exception from one propagates from that read or set. The older `on_file_change` hook is deprecated.
 
 ## Decorators
 
