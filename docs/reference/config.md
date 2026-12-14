@@ -57,6 +57,8 @@ def reconnect(changes: tuple[SettingChange, ...]) -> None:
 AppConfig.file_changed.subscribe(reconnect)
 ```
 
+`change.old` and `change.new` are the text in the file. `change.old_value` and `change.new_value` convert that text with the setting's type, and do so only when read, so a value that doesn't convert raises only in the subscriber that asks for it.
+
 `file_changed` is a `Subscribers`, confkit's implementation of the `Event` protocol in `confkit.event`. Subscribers run during the read or set that noticed the change, so an exception from one propagates from that read or set.
 
 ## Decorators
