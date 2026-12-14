@@ -22,7 +22,7 @@ class Reference(BaseDataType[ConfigType]):
 
     def __str__(self) -> str:
         """Return the string representation of the reference."""
-        return f"{self.value._file}"  # noqa: SLF001
+        return f"{self.value.scope.file}"
 
     def __set__(self, instance: object, value: ConfigType) -> None:
         """Set the value on the owner configuration instance."""

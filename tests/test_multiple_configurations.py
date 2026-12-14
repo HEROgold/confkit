@@ -41,8 +41,8 @@ def test_parsers_inherit_between_subclasses(a: int, b: int, c: int, d: int) -> N
     TestEnv.d = d
 
     # Check parser inheritance
-    assert Config1._parser == Config3._parser
-    assert Config2._parser == Config4._parser
+    assert Config1.scope.parser == Config3.scope.parser
+    assert Config2.scope.parser == Config4.scope.parser
 
 
 @hypothesis.given(st.integers(), st.integers(), st.integers(), st.integers())
@@ -55,8 +55,8 @@ def test_files_inherit_between_subclasses(a: int, b: int, c: int, d: int) -> Non
     TestEnv.d = d
 
     # Check file inheritance
-    assert Config1._file == Config3._file
-    assert Config2._file == Config4._file
+    assert Config1.scope.file == Config3.scope.file
+    assert Config2.scope.file == Config4.scope.file
 
 
 @hypothesis.given(st.integers(), st.integers(), st.integers(), st.integers())

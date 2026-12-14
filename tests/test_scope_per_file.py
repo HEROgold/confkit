@@ -44,7 +44,7 @@ def test_parent_and_child_on_one_file_share_one_parser(tmp_path: Path) -> None:
     First().a = 7
     Second().b = 3
 
-    assert Parent._parser is Child._parser
+    assert Parent.scope.parser is Child.scope.parser
     assert sections(tmp_path / "shared.ini") == "[First]\na = 7\n[Second]\nb = 3"
 
 
@@ -65,7 +65,7 @@ def test_child_bound_to_its_own_file_gets_its_own_parser(tmp_path: Path) -> None
     class Operator:
         value = Child(2)
 
-    assert Parent._parser is not Child._parser
+    assert Parent.scope.parser is not Child.scope.parser
     assert Operator.value == 99
     Parent.write()
     assert sections(tmp_path / "parent.ini") == "[ParentSettings]\nx = 1"
@@ -109,10 +109,10 @@ def test_binding_the_same_file_again_keeps_the_scope(tmp_path: Path) -> None:
     class Settings:
         value = Scope(1)
 
-    parser = Scope._parser
+    parser = Scope.scope.parser
     Settings().value = 5
     Scope.set_file(tmp_path / "same.ini")
-    assert Scope._parser is parser
+    assert Scope.scope.parser is parser
     assert Settings.value == 5
 
 
@@ -125,5 +125,5 @@ def test_parser_passed_to_set_file_is_used(tmp_path: Path) -> None:
     class Settings:
         value = Scope(1)
 
-    assert Scope._parser is parser
+    assert Scope.scope.parser is parser
     assert parser.get("Settings", "value") == "1"

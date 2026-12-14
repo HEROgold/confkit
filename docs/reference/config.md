@@ -40,7 +40,9 @@ class OptionalConfig(Config[T], file=Path("extra.ini"), create_file=False): ...
 
 The keywords are `file`, `parser` (a class or function that builds the parser; it needs `file`), `write_on_edit`, `create_file` and `validate_types`. A class without `file` only sets the settings its subclasses inherit. `AppConfig.set_file(path)` does the same as the `file` keyword after the class exists.
 
-`file` (or `set_file`) gives a class a scope: the file, one parser for it, and a watcher. Every subclass that doesn't call `set_file` itself shares that scope, including its parser, so all of them read and write one copy of the file. A subclass that calls `set_file` gets a scope of its own. Settings such as `write_on_edit` and `create_file` are inherited the normal way: a value set in a class body is kept, and a later change on a parent reaches subclasses that don't set their own.
+`file` (or `set_file`) gives a class a scope, a [ConfigScope](/confkit/api/confkit.html#ConfigScope) that holds the file, one parser for it, a watcher, the scope's settings and its write policy. `AppConfig.scope` returns it, and raises `ValueError` while no class above has a file. Every subclass that doesn't call `set_file` itself shares that scope, including its parser, so all of them read and write one copy of the file. A subclass that calls `set_file` gets a scope of its own, starting from its parent's write policy, and takes the settings it declared with it.
+
+`write_on_edit` and `create_file` belong to the scope, because one file has one write policy. Set them on the class that owns the file. Setting them on a class that shares another class's scope raises `AttributeError`. On a class without a file they set the default for the scopes created below it.
 
 ## File changes
 

@@ -347,7 +347,7 @@ def test_class_access_runs_custom_validation() -> None:
     class UpperCaseConfig:
         shout = Config(UpperCaseString("DEFAULT"))
 
-    Config._parser.set("UpperCaseConfig", "shout", "lowercase")
+    Config.scope.parser.set("UpperCaseConfig", "shout", "lowercase")
     with pytest.raises(InvalidConverterError, match="Value must be upper case"):
         _ = UpperCaseConfig.shout
 
@@ -399,8 +399,8 @@ def test_hex(value: int) -> None:
     t.hex_value = value
     assert t.hex_value == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "hex_value")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "hex_value")
     expected_format = f"0x{value:x}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -413,8 +413,8 @@ def test_octal(value: int) -> None:
     t.octal_value = value
     assert t.octal_value == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "octal_value")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "octal_value")
     expected_format = f"0o{value:o}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -427,8 +427,8 @@ def test_binary_int(value: int) -> None:
     t.binary_value = value
     assert t.binary_value == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "binary_value")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "binary_value")
     expected_format = f"0b{value:b}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -442,8 +442,8 @@ def test_binary_bytes(value: bytes) -> None:
     int_value = int.from_bytes(value)
     assert t.binary_value == int_value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "binary_value")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "binary_value")
     expected_format = f"0b{int_value:b}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -456,8 +456,8 @@ def test_custom_int_base_5(value: int) -> None:
     t.custom_int_base_5 = value
     assert t.custom_int_base_5 == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "custom_int_base_5")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "custom_int_base_5")
     expected_format = f"5c{value}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -470,8 +470,8 @@ def test_custom_int_base_3(value: int) -> None:
     t.custom_int_base_3 = value
     assert t.custom_int_base_3 == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "custom_int_base_3")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "custom_int_base_3")
     expected_format = f"3c{value}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -484,8 +484,8 @@ def test_custom_int_base_7(value: int) -> None:
     t.custom_int_base_7 = value
     assert t.custom_int_base_7 == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "custom_int_base_7")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "custom_int_base_7")
     expected_format = f"7c{value}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -498,8 +498,8 @@ def test_custom_int_base_9(value: int) -> None:
     t.custom_int_base_9 = value
     assert t.custom_int_base_9 == value
 
-    Config._parser.read(Config._file)
-    stored_value = Config._parser.get("Test", "custom_int_base_9")
+    Config.scope.parser.read(Config.scope.file)
+    stored_value = Config.scope.parser.get("Test", "custom_int_base_9")
     expected_format = f"9c{value}"
     pred = stored_value == expected_format
     assert pred, f"Expected config file to contain value {expected_format}, but found {stored_value}"
@@ -510,7 +510,7 @@ def test_custom_int_non_matching_base(value: int) -> None:
     """Test setting and getting integers with custom base."""
     t = Test()
     t.custom_int_base_9 = value
-    Config._parser.set("Test", "custom_int_base_9", "0c0")
+    Config.scope.parser.set("Test", "custom_int_base_9", "0c0")
     with pytest.raises(ValueError, match=r"Base in string does not match base in Integer while converting."):
         assert t.custom_int_base_9
 
