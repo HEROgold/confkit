@@ -21,7 +21,7 @@ class ConfigTest(Config[Any]):
 
 config_file = Path("config_test.ini")
 ConfigTest.set_file(config_file)
-ConfigTest._watcher.has_changed = lambda: True # Always trigger file_changed. triggering the logging of events
+ConfigTest._watcher.changed = lambda: True # Always trigger file_changed. triggering the logging of events
 ConfigTest.validate_types = False  # Disable strict type validation for testing
 ConfigTest.write_on_edit = True
 

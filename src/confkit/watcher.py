@@ -1,27 +1,42 @@
-"""A simple file watcher to monitor changes in a file."""
+"""A file watcher that tells whether a file changed since it was last seen."""
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+
+from typing_extensions import deprecated
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-class FileWatcher:  # noqa: D101
-    def __init__(self, filepath: Path) -> None:  # noqa: D107
-        self.filepath = filepath
-        self.last_modified = None
+@dataclass
+class FileWatcher:
+    """Compares a file's modification time with the one recorded by :meth:`mark_seen`.
 
+    A missing file is unchanged. A file that appears after being missing counts as changed.
+    """
+
+    filepath: Path
+    last_modified: float | None = field(default=None, init=False)
+
+    def changed(self) -> bool:
+        """Whether the file changed since :meth:`mark_seen`. Records nothing."""
+        current = self._modified()
+        return current is not None and current != self.last_modified
+
+    def mark_seen(self) -> None:
+        """Record the file as it is now, so only later changes count."""
+        self.last_modified = self._modified()
+
+    @deprecated("Use changed() to check and mark_seen() to record.")
     def has_changed(self) -> bool:
-        """Check if the file has been modified since the last check.
+        """Check whether the file changed since the last check, and record it as seen."""
+        result = self.changed()
+        self.mark_seen()
+        return result
 
-        A missing file is unchanged. When it appears again it counts as changed.
-        """
+    def _modified(self) -> float | None:
         if not self.filepath.exists():
-            self.last_modified = None
-            return False
-        current_modified = self.filepath.stat().st_mtime
-        if self.last_modified is None or current_modified != self.last_modified:
-            self.last_modified = current_modified
-            return True
-        return False
+            return None
+        return self.filepath.stat().st_mtime

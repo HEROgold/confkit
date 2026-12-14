@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 def test_watcher_treats_a_missing_file_as_unchanged(tmp_path: Path) -> None:
-    assert FileWatcher(tmp_path / "missing.ini").has_changed() is False
+    assert FileWatcher(tmp_path / "missing.ini").changed() is False
 
 
 def test_missing_file_is_not_created(tmp_path: Path) -> None:
