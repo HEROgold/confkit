@@ -53,6 +53,9 @@ class Config(Generic[VT]):
     """Validate that the converter returns the same type as the default value. (not strict)"""
     write_on_edit: ClassVar[bool] = True
     """Write to the config file when updating a value."""
+    create_file: ClassVar[bool] = True
+    """Create the config file when it doesn't exist. When False, confkit writes to the file only while it exists,
+    checked on every write, and otherwise keeps changes and defaults in memory."""
     optional: bool = False
     """If True, allows None as an extra type when validating types. (both instance and class variables.)"""
 
@@ -240,8 +243,10 @@ class Config(Generic[VT]):
 
     @classmethod
     def write(cls) -> None:
-        """Write the config parser to the file."""
+        """Write the config parser to the file. With ``create_file`` False, a missing file is left missing."""
         cls.validate_file()
+        if not cls.create_file and not cls._file.exists():
+            return
         with cls._file.open("w") as f:
             cls._parser.write(f)
 

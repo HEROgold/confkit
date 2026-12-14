@@ -13,7 +13,13 @@ class FileWatcher:  # noqa: D101
         self.last_modified = None
 
     def has_changed(self) -> bool:
-        """Check if the file has been modified since the last check."""
+        """Check if the file has been modified since the last check.
+
+        A missing file is unchanged. When it appears again it counts as changed.
+        """
+        if not self.filepath.exists():
+            self.last_modified = None
+            return False
         current_modified = self.filepath.stat().st_mtime
         if self.last_modified is None or current_modified != self.last_modified:
             self.last_modified = current_modified
