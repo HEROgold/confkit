@@ -65,8 +65,7 @@ class TestStrEnumAutoWrapping:
         class StrEnumConfig(ConfigBase):
             pass
 
-        StrEnumConfig.set_parser(IniParser())
-        StrEnumConfig.set_file(config_file)
+        StrEnumConfig.set_file(config_file, parser=IniParser())
 
         class AppConfig:
             log_level = StrEnumConfig(LogLevel.INFO)
@@ -87,8 +86,7 @@ class TestIntEnumAutoWrapping:
         class IntEnumConfig(ConfigBase):
             pass
 
-        IntEnumConfig.set_parser(IniParser())
-        IntEnumConfig.set_file(config_file)
+        IntEnumConfig.set_file(config_file, parser=IniParser())
 
         class AppConfig:
             priority = IntEnumConfig(Priority.MEDIUM)
@@ -109,8 +107,7 @@ class TestIntFlagAutoWrapping:
         class IntFlagConfig(ConfigBase):
             pass
 
-        IntFlagConfig.set_parser(IniParser())
-        IntFlagConfig.set_file(config_file)
+        IntFlagConfig.set_file(config_file, parser=IniParser())
 
         class AppConfig:
             perms = IntFlagConfig(Permission.READ)
@@ -131,8 +128,7 @@ class TestStandardEnumAutoWrapping:
         class EnumConfig(ConfigBase):
             pass
 
-        EnumConfig.set_parser(IniParser())
-        EnumConfig.set_file(config_file)
+        EnumConfig.set_file(config_file, parser=IniParser())
 
         class AppConfig:
             option = EnumConfig(StandardEnum.OPTION_A)

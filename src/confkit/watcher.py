@@ -4,8 +4,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from typing_extensions import deprecated
-
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -28,13 +26,6 @@ class FileWatcher:
     def mark_seen(self) -> None:
         """Record the file as it is now, so only later changes count."""
         self.last_modified = self._modified()
-
-    @deprecated("Use changed() to check and mark_seen() to record.")
-    def has_changed(self) -> bool:
-        """Check whether the file changed since the last check, and record it as seen."""
-        result = self.changed()
-        self.mark_seen()
-        return result
 
     def _modified(self) -> float | None:
         if not self.filepath.exists():

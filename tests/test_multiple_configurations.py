@@ -14,12 +14,10 @@ class Config1(Config): ...
 class Config2(Config): ...
 
 config_1 = Path("config1_test.ini")
-Config1.set_file(config_1)
-Config1.set_parser(IniParser())
+Config1.set_file(config_1, parser=IniParser())
 
 config_2 = Path("config2_test.ini")
-Config2.set_file(config_2)
-Config2.set_parser(IniParser())
+Config2.set_file(config_2, parser=IniParser())
 
 
 class Config3(Config1): ...

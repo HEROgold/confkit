@@ -4,8 +4,6 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-import pytest
-
 from confkit.watcher import FileWatcher
 
 if TYPE_CHECKING:
@@ -42,13 +40,3 @@ def test_missing_file_is_unchanged_and_counts_as_changed_when_it_appears(tmp_pat
     assert watcher.changed() is False
     path.write_text("")
     assert watcher.changed() is True
-
-
-def test_has_changed_is_a_deprecated_check_and_record(tmp_path: Path) -> None:
-    path = tmp_path / "f.ini"
-    path.write_text("")
-    watcher = FileWatcher(path)
-    with pytest.deprecated_call():
-        assert watcher.has_changed() is True
-    with pytest.deprecated_call():
-        assert watcher.has_changed() is False

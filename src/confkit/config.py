@@ -11,8 +11,6 @@ from functools import wraps
 from types import NoneType
 from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal, ParamSpec, TypeVar, overload
 
-from typing_extensions import deprecated
-
 from .data_types import BaseDataType, Optional
 from .exceptions import InvalidConverterError, InvalidDefaultError
 from .scope import ConfigScope
@@ -204,12 +202,6 @@ class Config(Generic[VT], metaclass=ConfigMeta):
             cls.create_file = create_file
         if validate_types is not None:
             cls.validate_types = validate_types
-        if "on_file_change" in vars(cls):
-            warnings.warn(
-                f"{cls.__name__}.on_file_change is deprecated; subscribe to {cls.__name__}.file_changed instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
 
     def __set_name__(self, owner: type, name: str) -> None:
         """Set the name of the attribute to the name of the descriptor."""
@@ -230,10 +222,7 @@ class Config(Generic[VT], metaclass=ConfigMeta):
         scope = type(self).scope
         scope.load()
         self._ensure_option()  # after a rebind, the new file may not hold this setting yet
-        old = self._data_type.value
-        if scope.refresh():
-            self.on_file_change("get", old, self.convert(scope.parser.get(self._section, self._setting)))
-
+        scope.refresh()
         self.validate_strict_type()
         return self.__converted_value  # This is already used when checking type validation, so it's safe to return it.
 
@@ -241,9 +230,7 @@ class Config(Generic[VT], metaclass=ConfigMeta):
         """Set the value of the attribute."""
         scope = type(self).scope
         scope.load()
-        if scope.refresh():
-            self.on_file_change("set", self._data_type.value, value)
-
+        scope.refresh()
         self._data_type.value = value
         scope.set(self._section, self._setting, self._data_type)
         setattr(obj, self.private, value)
@@ -282,24 +269,6 @@ class Config(Generic[VT], metaclass=ConfigMeta):
             msg = f"Invalid value for {self._section}.{self._setting}: {self.__converted_value}"
             raise InvalidConverterError(msg)
 
-    def on_file_change(self, origin: Literal["get", "set"], old: VT, new: VT) -> None:
-        """Triggered when the config file changes. Deprecated: subscribe to :attr:`file_changed` instead.
-
-        Called only for the setting being read or set when the change is noticed, after the file is re-read.
-        On ``get``, ``new`` is the value now in the file; on ``set``, it is the value being set.
-        The `origin` parameter indicates whether the change was triggered by a `get` or `set` operation.
-        """
-
-    @classmethod
-    @deprecated("Avoid using set_parser. Confkit will automatically assign a parser based on the file extension. In 2.0 this will be a private method.")  # noqa: E501
-    def set_parser(cls, parser: ConfkitParser) -> None:
-        """Set the parser for ALL descriptor instances (of this type/class). The next :meth:`set_file` keeps it."""
-        if cls is Config:
-            cls._warn_base_class_usage()
-        cls._staged_parser = parser
-        if vars(cls).get("_scope") is not None:
-            cls.scope.use_parser(parser)
-
     @classmethod
     def set_file(cls, file: Path, parser: ConfkitParser | None = None) -> None:
         """Give this class and its subclasses a scope of their own: ``file``, a parser for it, and a watcher.
@@ -312,10 +281,6 @@ class Config(Generic[VT], metaclass=ConfigMeta):
         """
         if cls is Config:
             cls._warn_base_class_usage()
-        if parser is None:
-            parser = vars(cls).get("_staged_parser")
-        if "_staged_parser" in vars(cls):
-            del cls._staged_parser
         if (own := vars(cls).get("_scope")) is not None:
             own.rebind(file, parser)
             return

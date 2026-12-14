@@ -70,8 +70,7 @@ def test_config_converter_is_unset() -> None:
     # Set up isolated environment
     test_parser = IniParser()
     test_parser.read(tmp_path)
-    Config.set_parser(test_parser)
-    Config.set_file(tmp_path)
+    Config.set_file(tmp_path, parser=test_parser)
 
     config_instance = Config.__new__(Config)
     config_instance.optional = False
@@ -102,8 +101,7 @@ def test_config_validation_fails() -> None:
     # Set up isolated environment
     test_parser = IniParser()
     test_parser.read(tmp_path)
-    Config.set_parser(test_parser)
-    Config.set_file(tmp_path)
+    Config.set_file(tmp_path, parser=test_parser)
 
     config_instance = Config.__new__(Config)
     config_instance.optional = False
@@ -128,8 +126,7 @@ def test_config_optional_type_validation_success() -> None:
     # Set up isolated environment
     test_parser = IniParser()
     test_parser.read(tmp_path)
-    Config.set_parser(test_parser)
-    Config.set_file(tmp_path)
+    Config.set_file(tmp_path, parser=test_parser)
 
     config_instance = Config.__new__(Config)
     config_instance.optional = True
@@ -158,8 +155,7 @@ def test_config_type_mismatch_error() -> None:
     # Set up isolated environment
     test_parser = IniParser()
     test_parser.read(tmp_path)
-    Config.set_parser(test_parser)
-    Config.set_file(tmp_path)
+    Config.set_file(tmp_path, parser=test_parser)
 
     config_instance = Config.__new__(Config)
     config_instance.optional = False
@@ -233,8 +229,7 @@ def test_ensure_option_existing_option() -> None:
     test_config.unlink(missing_ok=True)
     test_config.touch()
 
-    Config.set_parser(test_parser)
-    Config.set_file(test_config)
+    Config.set_file(test_config, parser=test_parser)
 
     class TestExistingOption:
         existing_setting = Config("default_value")
@@ -257,9 +252,8 @@ def test_set_write_on_edit_disabled() -> None:
     with test_config.open("w") as f:
         f.write("[TestSection]\ntest_setting = initial_value\n")
 
-    Config.set_file(test_config)
+    Config.set_file(test_config, parser=test_parser)
     Config.write_on_edit = False
-    Config.set_parser(test_parser)
 
     initial_content = test_config.read_text()
     Config.scope.set("TestSection", "test_setting", "new_value")

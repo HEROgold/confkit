@@ -157,12 +157,10 @@ def test_delegate_through_attribute_chain() -> None:
     assert Dotted.url == "https://dotted.example.com"
 
 
-def test_delegate_read_runs_target_file_change_hook(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_delegate_read_runs_target_file_change_check(monkeypatch: pytest.MonkeyPatch) -> None:
     """A read through the delegate runs the target's file-change check, the same as a direct read."""
-    descriptor = vars(Settings)["dashboard_url"]
-    events: list[str] = []
-    monkeypatch.setattr(AppConfig.scope.watcher, "changed", lambda: True)
-    monkeypatch.setattr(descriptor, "on_file_change", lambda origin, _old, _new: events.append(origin))
+    checks: list[None] = []
+    monkeypatch.setattr(AppConfig.scope, "refresh", lambda: bool(checks.append(None)))
 
     assert DashboardSettings.public_url == Settings.dashboard_url
-    assert events == ["get", "get"]
+    assert len(checks) == 2

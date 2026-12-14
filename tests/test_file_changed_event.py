@@ -132,28 +132,6 @@ def test_change_in_a_subclass_setting_reaches_the_scope_subscribers(tmp_path: Pa
     assert received == [(SettingChange("Settings", "b", "1", "9"),)]
 
 
-def test_on_file_change_gets_the_value_read_from_the_file(tmp_path: Path) -> None:
-    path = tmp_path / "scope.ini"
-    seen: list[tuple[str, object, object]] = []
-
-    with pytest.warns(DeprecationWarning, match="file_changed"):
-
-        class Scope(Config):
-            def on_file_change(self, origin: str, old: object, new: object) -> None:  # ty: ignore[invalid-method-override]
-                seen.append((origin, old, new))
-
-    Scope.set_file(path)
-
-    class Settings:
-        a = Scope(1)
-
-    _ = Settings.a
-    seen.clear()
-    edit(path, "[Settings]\na = 5\n")
-    _ = Settings.a
-    assert seen == [("get", 1, 5)]
-
-
 def test_optional_file_created_later_is_read(tmp_path: Path) -> None:
     path = tmp_path / "optional.ini"
 

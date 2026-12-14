@@ -12,8 +12,7 @@ This section provides curated guidance around the core `Config` descriptor and i
 
 ## Lifecycle / Initialization Helpers
 
-- [Config.set_parser](/confkit/api/confkit.html#Config.set_parser)
-- [Config.set_file](/confkit/api/confkit.html#Config.set_file)
+- [Config.set_file](/confkit/api/confkit.html#Config.set_file) – Pass `parser=` to choose the parser yourself; without it, confkit picks one by the file's extension.
 - [Config.write](/confkit/api/confkit.html#Config.write)
 
 ## Runtime Flags
@@ -58,7 +57,7 @@ def reconnect(changes: tuple[SettingChange, ...]) -> None:
 AppConfig.file_changed.subscribe(reconnect)
 ```
 
-`file_changed` is a `Subscribers`, confkit's implementation of the `Event` protocol in `confkit.event`. Subscribers run during the read or set that noticed the change, so an exception from one propagates from that read or set. The older `on_file_change` hook is deprecated.
+`file_changed` is a `Subscribers`, confkit's implementation of the `Event` protocol in `confkit.event`. Subscribers run during the read or set that noticed the change, so an exception from one propagates from that read or set.
 
 ## Decorators
 

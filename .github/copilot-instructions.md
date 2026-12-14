@@ -22,10 +22,11 @@ confkit is a Python library for type-safe configuration management using descrip
 ### Data Flow
 
 1. `Config` descriptors are defined as class variables in user-defined config classes
-1. On first access, the parser automatically reads from the config file (cached with `_has_read_config` flag)
+1. Each class reads and writes through its `ConfigScope` (`scope.py`): the file, its parser, a `FileWatcher`, and the write policy
+1. On first access, the scope reads the config file into its parser, once
 1. The descriptor reads the value and converts it to the appropriate type using the assigned `BaseDataType`
 1. On assignment, the descriptor validates the value and writes it back to the config file (if `write_on_edit=True`)
-1. File changes are detected via `FileWatcher` and trigger `on_file_change` callbacks
+1. When the file changed on disk, the scope re-reads it and notifies `file_changed` subscribers with a `SettingChange` per changed setting
 
 ## Development Workflow
 

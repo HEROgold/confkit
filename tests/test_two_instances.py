@@ -5,39 +5,34 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from confkit.config import Config
+from confkit.event import SettingChange
 from confkit.parsers import IniParser
 
 
-def test_two_instances_share_values_and_on_file_change_called() -> None:
+def test_two_instances_share_values_and_file_changed_notified() -> None:
     """Verify two instances of the same Config-backed class see the same values.
 
-    Also assert that the `on_file_change` hook (attached to the descriptor)
-    is invoked when the file is observed to have changed.
+    Also assert that the scope's ``file_changed`` subscribers are notified when someone else edits the file.
     """
     with TemporaryDirectory() as tmpdir:
         config_file = Path(tmpdir) / "test.ini"
 
         parser = IniParser()
         # Use the global Config parser/file for tests (same pattern as other tests)
-        Config.set_parser(parser)
-        Config.set_file(config_file)
+        Config.set_file(config_file, parser=parser)
         Config.write_on_edit = True
 
         # Initialize file with a section and default value
-        parser.add_section("AppConfig")
-        parser.set("AppConfig", "debug", "False")
+        parser.add_section("AppConfigLocal")
+        parser.set("AppConfigLocal", "debug", "False")
         with config_file.open("w") as f:
             parser.write(f)
 
-        events: list = []
-
-        # Attach a single handler to the descriptor (it's shared across instances)
-        def handler(origin, old, new) -> None:  # noqa: ANN001
-            events.append((origin, old, new))
+        events: list[tuple[SettingChange, ...]] = []
+        Config.file_changed.subscribe(events.append)
 
         class AppConfigLocal:
             debug = Config(False)
-            debug.on_file_change = handler
 
         a1 = AppConfigLocal()
         a2 = AppConfigLocal()
@@ -58,4 +53,5 @@ def test_two_instances_share_values_and_on_file_change_called() -> None:
         stat = config_file.stat()
         os.utime(config_file, (stat.st_atime, stat.st_mtime + 5))
         assert a2.debug is False
-        assert events == [("get", True, False)]
+        assert events == [(SettingChange("AppConfigLocal", "debug", "True", "False"),)]
+        Config.file_changed.unsubscribe(events.append)

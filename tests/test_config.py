@@ -39,8 +39,7 @@ config = Path("test.ini")
 config.unlink(missing_ok=True)  # Remove the file if it exists
 config.touch()  # Create a new empty file for testing
 parser = IniParser()
-Config.set_parser(parser)
-Config.set_file(config)
+Config.set_file(config, parser=parser)
 Config.write_on_edit = True  # Enable writing to file during tests
 
 

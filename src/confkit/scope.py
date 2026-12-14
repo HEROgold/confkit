@@ -68,11 +68,6 @@ class ConfigScope:
             self._parser = parser_for(self.file)
         return self._parser
 
-    def use_parser(self, parser: ConfkitParser) -> None:
-        """Replace the parser; the file is read into it on next use."""
-        self._parser = parser
-        self._read = False
-
     def rebind(self, file: Path, parser: ConfkitParser | None = None) -> None:
         """Point this scope at ``file``. The same file without a new parser changes nothing.
 
