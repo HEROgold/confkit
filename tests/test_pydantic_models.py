@@ -28,22 +28,15 @@ def config_environment(tmp_path: Path) -> Generator[IniParser]:
     config_path = tmp_path / "pydantic.ini"
     config_path.touch()
 
-    previous_parser = Config._parser
-    previous_file = Config._file
-    previous_read_state = Config._has_read_config
-    previous_write_state = Config.write_on_edit
+    previous_scope = vars(Config).get("_scope")
 
-    Config.set_parser(parser)
-    Config.set_file(config_path)
-    Config._has_read_config = False
+    Config._scope = None
+    Config.set_file(config_path, parser=parser)
     Config.write_on_edit = True
 
     yield parser
 
-    Config._parser = previous_parser
-    Config._file = previous_file
-    Config._has_read_config = previous_read_state
-    Config.write_on_edit = previous_write_state
+    Config._scope = previous_scope
 
 
 class ServiceModel(BaseModel):

@@ -31,8 +31,8 @@ def test_parser_keyword_builds_one_parser_per_class(tmp_path: Path) -> None:
 
     class Second(Config, file=tmp_path / "second.ini", parser=IniParser): ...
 
-    assert isinstance(First._parser, IniParser)
-    assert First._parser is not Second._parser
+    assert isinstance(First.scope.parser, IniParser)
+    assert First.scope.parser is not Second.scope.parser
 
 
 def test_setting_keywords_set_the_class_values(tmp_path: Path) -> None:

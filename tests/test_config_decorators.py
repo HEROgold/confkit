@@ -29,16 +29,15 @@ class Config(OG):
     """Subclass of Config to set test-specific parameters."""
 
 def config_new(func: Callable[P, F]) -> Callable[P, F]:
-    """Save and restore the _file and _parser attributes for the Config."""
+    """Bind Config to a new file for the test, then restore its previous scope."""
     def inner(*args: P.args, **kwargs: P.kwargs) -> F:
-        restores = (getattr(Config, "_file", UNSET), getattr(Config, "_parser", UNSET))
+        previous = vars(Config).get("_scope")
         new_file = Path(f"{func.__name__}.ini")
         new_file.touch(exist_ok=True)
-        Config._file = new_file
-        Config._parser = IniParser()
+        Config._scope = None
+        Config.set_file(new_file, parser=IniParser())
         result = func(*args, **kwargs)
-        Config._file = restores[0]
-        Config._parser = restores[1]
+        Config._scope = previous
         new_file.unlink(missing_ok=True)
         return result
     return inner
@@ -48,8 +47,8 @@ def config_new(func: Callable[P, F]) -> Callable[P, F]:
 def test_config_set_decorator(section: str, setting: str, value: str) -> None:
     """Test the Config.set decorator with various section/setting/value combinations."""
     # Ensure section exists
-    if not Config._parser.has_section(section):
-        Config._parser.add_section(section)
+    if not Config.scope.parser.has_section(section):
+        Config.scope.parser.add_section(section)
 
     @Config.set(section, setting, value)
     def test_func() -> str:
@@ -57,7 +56,7 @@ def test_config_set_decorator(section: str, setting: str, value: str) -> None:
 
     result = test_func()
     assert result == "executed"
-    assert Config._parser.get(section, setting) == value
+    assert Config.scope.parser.get(section, setting) == value
 
 @config_new
 @given(st.text(min_size=1), valid_ini_keys, st.one_of(st.text(), st.none()), st.text())
@@ -76,10 +75,10 @@ def test_config_with_kwarg_with_default(section: str, setting: str, custom_name:
 def test_config_default_decorator(section: str, setting: str, value: str) -> None:
     """Test the Config.default decorator with various section/setting/value combinations."""
     # Ensure section exists and remove any existing value
-    if not Config._parser.has_section(section):
-        Config._parser.add_section(section)
-    if Config._parser.has_option(section, setting):
-        Config._parser.remove_option(section, setting)
+    if not Config.scope.parser.has_section(section):
+        Config.scope.parser.add_section(section)
+    if Config.scope.parser.has_option(section, setting):
+        Config.scope.parser.remove_option(section, setting)
 
     @Config.default(section, setting, value)
     def test_func() -> str:
@@ -87,7 +86,7 @@ def test_config_default_decorator(section: str, setting: str, value: str) -> Non
 
     result = test_func()
     assert result == "executed"
-    assert Config._parser.get(section, setting) == value
+    assert Config.scope.parser.get(section, setting) == value
 
 @config_new
 def test_with_kwarg_no_default_unset() -> None:
@@ -96,9 +95,9 @@ def test_with_kwarg_no_default_unset() -> None:
     test_section = "TestAsKwarg"
     test_setting = "test_setting"
 
-    if not Config._parser.has_section(test_section):
-        Config._parser.add_section(test_section)
-    Config._parser.set(test_section, test_setting, "existing_value")
+    if not Config.scope.parser.has_section(test_section):
+        Config.scope.parser.add_section(test_section)
+    Config.scope.parser.set(test_section, test_setting, "existing_value")
 
     # Use with_kwarg without providing a default value (UNSET)
     # This should skip the _set_default call and go directly to getting the value

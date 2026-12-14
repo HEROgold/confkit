@@ -49,8 +49,7 @@ def test_nested_ini_config(ini_config_file: Path) -> None:
 
     class IniConfig(Config[T]): ...
 
-    IniConfig.set_parser(IniParser())
-    IniConfig.set_file(ini_config_file)
+    IniConfig.set_file(ini_config_file, parser=IniParser())
 
     class Database:
         host = IniConfig("localhost")

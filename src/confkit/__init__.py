@@ -31,6 +31,7 @@ from .data_types import (
 )
 from .event import Event, SettingChange, Subscribers
 from .exceptions import ConfigPathConflictError, InvalidConverterError, InvalidDefaultError
+from .scope import ConfigScope
 
 __all__ = [
     "BaseDataType",
@@ -39,6 +40,7 @@ __all__ = [
     "Config",
     "ConfigContainerMeta",
     "ConfigPathConflictError",
+    "ConfigScope",
     "Date",
     "DateTime",
     "Dict",
