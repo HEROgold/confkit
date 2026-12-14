@@ -17,11 +17,12 @@ from confkit.parsers import EnvParser, IniParser
 from confkit.watcher import FileWatcher
 
 from .data_types import BaseDataType, Optional
+from .event import SettingChange, Subscribers
 from .exceptions import InvalidConverterError, InvalidDefaultError
 from .sentinels import UNSET
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
     from confkit.parsers import ConfkitParser
@@ -58,12 +59,20 @@ class Config(Generic[VT]):
     checked on every write, and otherwise keeps changes and defaults in memory."""
     optional: bool = False
     """If True, allows None as an extra type when validating types. (both instance and class variables.)"""
+    file_changed: ClassVar[Subscribers[[tuple[SettingChange, ...]], object]] = Subscribers()
+    """Notified with every setting whose text changed, once per change to this scope's file.
+
+    confkit notices a change, and re-reads the file, when a setting of this scope is read or set after it.
+    Every class sharing a scope shares this event; :meth:`set_file` gives a new scope its own.
+    """
 
     _parser: ConfkitParser = UNSET
     _file: Path = UNSET
     _has_read_config: bool = False
     _parser_given: ClassVar[bool] = False
     """Whether the parser was handed in (set_parser), so the next set_file keeps it instead of picking one."""
+    _descriptors: ClassVar[list[Config[Any]]]
+    """The descriptors created from this class itself, not its subclasses; set on first use."""
     _data_type: BaseDataType[VT]
 
     if TYPE_CHECKING:
@@ -111,6 +120,12 @@ class Config(Generic[VT]):
         through normal attribute lookup, until :meth:`set_file` gives it a scope of its own.
         """
         super().__init_subclass__()
+        if "on_file_change" in vars(cls):
+            warnings.warn(
+                f"{cls.__name__}.on_file_change is deprecated; subscribe to {cls.__name__}.file_changed instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
 
     def __set_name__(self, owner: type, name: str) -> None:
         """Set the name of the attribute to the name of the descriptor."""
@@ -119,6 +134,9 @@ class Config(Generic[VT]):
         self._setting = name
         self._ensure_option()
         cls = self.__class__
+        if "_descriptors" not in vars(cls):
+            cls._descriptors = []
+        cls._descriptors.append(self)
         self._original_value = cls._parser.get(self._section, self._setting) or self._data_type.default
         self.private = f"_{self._section}_{self._setting}_{self.name}"
 
@@ -129,12 +147,9 @@ class Config(Generic[VT]):
         # but we don't need obj or it's type to get the value from config in our case.
         self._load_scope()
         self._ensure_option()  # after a rebind, the new file may not hold this setting yet
-        if self._watcher.has_changed():
-            self.on_file_change(
-                "get",
-                self._data_type.value,
-                self.convert(self._parser.get(self._section, self._setting)),
-            )
+        old = self._data_type.value
+        if self._reload_if_changed():
+            self.on_file_change("get", old, self.convert(self._parser.get(self._section, self._setting)))
 
         self.validate_strict_type()
         return self.__converted_value  # This is already used when checking type validation, so it's safe to return it.
@@ -142,7 +157,7 @@ class Config(Generic[VT]):
     def __set__(self, obj: object, value: VT) -> None:
         """Set the value of the attribute."""
         self._load_scope()
-        if self._watcher.has_changed():
+        if self._reload_if_changed():
             self.on_file_change("set", self._data_type.value, value)
 
         self._data_type.value = value
@@ -185,11 +200,10 @@ class Config(Generic[VT]):
             raise InvalidConverterError(msg)
 
     def on_file_change(self, origin: Literal["get", "set"], old: VT, new: VT) -> None:
-        """Triggered when the config file changes.
+        """Triggered when the config file changes. Deprecated: subscribe to :attr:`file_changed` instead.
 
-        This needs to be implemented by a subclass before it's usable.
-        This will be called **before** setting the value from the config file.
-        This will be called **after** getting (but before validating it's type) the value from config file.
+        Called only for the setting being read or set when the change is noticed, after the file is re-read.
+        On ``get``, ``new`` is the value now in the file; on ``set``, it is the value being set.
         The `origin` parameter indicates whether the change was triggered by a `get` or `set` operation.
         """
 
@@ -222,6 +236,8 @@ class Config(Generic[VT]):
         elif not given:
             cls._parser = UNSET
         cls._parser_given = False
+        if "file_changed" not in vars(cls):
+            cls.file_changed = Subscribers()
         cls._file = file
         cls._has_read_config = False
         cls._watcher = FileWatcher(file)
@@ -249,6 +265,7 @@ class Config(Generic[VT]):
             return
         with cls._file.open("w") as f:
             cls._parser.write(f)
+        cls._mark_file_seen()
 
     @classmethod
     def set(cls, section: str, setting: str, value: VT) -> Callable[[Callable[P, F]], Callable[P, F]]:
@@ -341,6 +358,30 @@ class Config(Generic[VT]):
             cls = self.__class__
             cls._set(self._section, self._setting, self._data_type)
 
+    def _reload_if_changed(self) -> bool:
+        """Re-read this scope's file if it changed on disk, and notify :attr:`file_changed` of changed settings.
+
+        Return whether the file had changed.
+        """
+        if not self._watcher.has_changed():
+            return False
+        cls = type(self)
+        descriptors = {(d._section, d._setting): d for d in cls._scope_descriptors()}  # noqa: SLF001
+        before = {key: d._raw() for key, d in descriptors.items()}  # noqa: SLF001
+        self._parser.read(self._file)
+        changes = tuple(
+            SettingChange(section, setting, before[section, setting], new)
+            for (section, setting), d in descriptors.items()
+            if (new := d._raw()) != before[section, setting]  # noqa: SLF001
+        )
+        if changes:
+            cls.file_changed.notify(changes)
+        return True
+
+    def _raw(self) -> str:
+        """Return this setting's text as the parser holds it."""
+        return self._parser.get(self._section, self._setting, fallback="")
+
     @classmethod
     def _load_scope(cls) -> None:
         """Give this class's scope a parser that has read its file, once per scope.
@@ -354,6 +395,24 @@ class Config(Generic[VT]):
         if not owner._has_read_config:  # noqa: SLF001
             owner._parser.read(owner._file)  # noqa: SLF001
             owner._has_read_config = True  # noqa: SLF001
+            owner._mark_file_seen()  # noqa: SLF001
+
+    @classmethod
+    def _scope_descriptors(cls) -> Generator[Config[Any]]:
+        """Yield every descriptor that uses this class's scope, from the owner and the subclasses that share it."""
+        owner = cls._scope_owner()
+        pending: list[type[Config[Any]]] = [owner]
+        while pending:
+            klass = pending.pop()
+            if klass._scope_owner() is owner:  # noqa: SLF001
+                yield from vars(klass).get("_descriptors", ())
+                pending.extend(klass.__subclasses__())
+
+    @classmethod
+    def _mark_file_seen(cls) -> None:
+        """Record the file as it is now, after confkit read or wrote it, so only later edits count as changes."""
+        if watcher := getattr(cls, "_watcher", None):  # a class whose _file was set without set_file has none
+            watcher.has_changed()
 
     @classmethod
     def _scope_owner(cls) -> type[Config[Any]]:
