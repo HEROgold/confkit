@@ -170,3 +170,53 @@ def test_a_failing_subscriber_fails_the_read(tmp_path: Path) -> None:
     edit(path, "[Settings]\na = 2\n")
     with pytest.raises(RuntimeError, match="subscriber failed"):
         _ = Settings.a
+
+
+def test_a_change_converts_old_and_new_text_with_the_settings_type(tmp_path: Path) -> None:
+    path = tmp_path / "typed.ini"
+
+    class Typed(Config, file=path): ...
+
+    class Settings:
+        port = Typed(8080)
+        debug = Typed(False)
+
+    received: list[tuple[SettingChange, ...]] = []
+    Typed.file_changed.subscribe(received.append)
+    _ = Settings.port
+
+    edit(path, "[Settings]\nport = 9090\ndebug = True\n")
+    _ = Settings.port
+    changes = {change.setting: change for change in received[0]}
+    assert changes["port"].old_value == 8080
+    assert changes["port"].new_value == 9090
+    assert changes["debug"].old_value is False
+    assert changes["debug"].new_value is True
+    assert changes["port"].new == "9090"
+
+
+def test_a_change_converts_only_when_asked(tmp_path: Path) -> None:
+    path = tmp_path / "lazy.ini"
+
+    class Lazy(Config, file=path): ...
+
+    class Settings:
+        port = Lazy(8080)
+
+    received: list[tuple[SettingChange, ...]] = []
+    Lazy.file_changed.subscribe(received.append)
+    _ = Settings.port
+
+    edit(path, "[Settings]\nport = not a number\n")
+    with pytest.raises(ValueError, match="not a number"):
+        _ = Settings.port
+    (change,) = received[0]
+    assert change.new == "not a number"
+    with pytest.raises(ValueError, match="not a number"):
+        _ = change.new_value
+
+
+def test_a_change_made_by_hand_keeps_its_text() -> None:
+    change = SettingChange("Settings", "name", "a", "b")
+    assert (change.old_value, change.new_value) == ("a", "b")
+    assert change == SettingChange("Settings", "name", "a", "b", convert=str.upper)

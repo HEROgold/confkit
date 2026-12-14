@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 P = ParamSpec("P")
 Return = TypeVar("Return")
+T = TypeVar("T")
 
 
 class Event(Protocol[P, Return]):
@@ -49,14 +50,34 @@ class Subscribers(Generic[P, Return]):
         return [consumer(*args, **kwargs) for consumer in tuple(self._consumers)]
 
 
+def _text(value: str) -> str:
+    return value
+
+
 @dataclass(frozen=True)
-class SettingChange:
-    """A setting whose text in the config file changed, as ``old`` and ``new`` text."""
+class SettingChange(Generic[T]):
+    """A setting whose text in the config file changed, as ``old`` and ``new`` text.
+
+    :attr:`old_value` and :attr:`new_value` convert that text with the setting's type when read, so a value that
+    doesn't convert raises only for the subscriber that asks for it.
+    """
 
     section: str
     setting: str
     old: str
     new: str
+    convert: Callable[[str], T] = field(default=_text, compare=False, repr=False)
+    """Turns the setting's text into its value. Without it, the values are the text."""
+
+    @property
+    def old_value(self) -> T:
+        """The value before the change."""
+        return self.convert(self.old)
+
+    @property
+    def new_value(self) -> T:
+        """The value after the change."""
+        return self.convert(self.new)
 
 
 __all__ = ["Event", "SettingChange", "Subscribers"]

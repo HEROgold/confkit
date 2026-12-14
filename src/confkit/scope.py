@@ -54,7 +54,7 @@ class ConfigScope:
         """Write the file after every change."""
         self.create_file = create_file
         """Create the file when it doesn't exist. When False, write to it only while it exists."""
-        self.file_changed: Subscribers[[tuple[SettingChange, ...]], object] = Subscribers()
+        self.file_changed: Subscribers[[tuple[SettingChange[Any], ...]], object] = Subscribers()
         """Notified once per edit to the file, with every setting whose text changed."""
         self.watcher = FileWatcher(file)
         self._parser = parser
@@ -116,7 +116,7 @@ class ConfigScope:
         self.parser.read(self.file)
         self.watcher.mark_seen()
         changes = tuple(
-            SettingChange(section, setting, before[section, setting], new)
+            SettingChange(section, setting, before[section, setting], new, settings[section, setting].convert)
             for section, setting in settings
             if (new := self._text(section, setting)) != before[section, setting]
         )
