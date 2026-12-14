@@ -103,13 +103,15 @@ class Config(Generic[VT]):
         self._read_parser()
 
     def __init_subclass__(cls) -> None:
-        """Allow for multiple config files/parsers without conflicts."""
+        """Allow for multiple config files/parsers without conflicts.
+
+        ``write_on_edit`` and ``validate_types`` are not copied: a subclass inherits them through normal attribute
+        lookup, so a value set in the class body is kept and a later change on the parent reaches the subclass.
+        """
         super().__init_subclass__()
 
         parent = cls._find_parent()
 
-        cls.validate_types = parent.validate_types
-        cls.write_on_edit = parent.write_on_edit
         cls._parser = parent._parser  # noqa: SLF001
         cls._file = parent._file  # noqa: SLF001
         cls._has_read_config = parent._has_read_config  # noqa: SLF001
