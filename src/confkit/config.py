@@ -384,12 +384,13 @@ class Config(Generic[VT]):
 
         Return whether the file had changed.
         """
-        if not self._watcher.has_changed():
+        if not self._watcher.changed():
             return False
         cls = type(self)
         descriptors = {(d._section, d._setting): d for d in cls._scope_descriptors()}  # noqa: SLF001
         before = {key: d._raw() for key, d in descriptors.items()}  # noqa: SLF001
         self._parser.read(self._file)
+        self._watcher.mark_seen()
         changes = tuple(
             SettingChange(section, setting, before[section, setting], new)
             for (section, setting), d in descriptors.items()
@@ -433,7 +434,7 @@ class Config(Generic[VT]):
     def _mark_file_seen(cls) -> None:
         """Record the file as it is now, after confkit read or wrote it, so only later edits count as changes."""
         if watcher := getattr(cls, "_watcher", None):  # a class whose _file was set without set_file has none
-            watcher.has_changed()
+            watcher.mark_seen()
 
     @classmethod
     def _scope_owner(cls) -> type[Config[Any]]:
