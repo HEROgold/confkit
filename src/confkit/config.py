@@ -113,13 +113,34 @@ class Config(Generic[VT]):
         self._initialize_data_type(default)
         self._validate_init()
 
-    def __init_subclass__(cls) -> None:
-        """Allow for multiple config files/parsers without conflicts.
+    def __init_subclass__(
+        cls,
+        *,
+        file: Path | None = None,
+        parser: Callable[[], ConfkitParser] | None = None,
+        write_on_edit: bool | None = None,
+        create_file: bool | None = None,
+        validate_types: bool | None = None,
+    ) -> None:
+        """Declare a scope in the class statement: ``class AppConfig(Config[T], file=Path("app.ini")): ...``.
 
         Nothing is copied from the parent: a subclass inherits its settings and its scope (file, parser, watcher)
-        through normal attribute lookup, until :meth:`set_file` gives it a scope of its own.
+        through normal attribute lookup, until ``file`` (or :meth:`set_file`) gives it a scope of its own.
+        ``parser`` builds this class's parser, called once, so each class gets its own; it needs ``file``.
+        ``write_on_edit``, ``create_file`` and ``validate_types`` set those class values; left out, they are inherited.
         """
         super().__init_subclass__()
+        if parser is not None and file is None:
+            msg = f"{cls.__name__}: the parser keyword needs the file keyword."
+            raise TypeError(msg)
+        if write_on_edit is not None:
+            cls.write_on_edit = write_on_edit
+        if create_file is not None:
+            cls.create_file = create_file
+        if validate_types is not None:
+            cls.validate_types = validate_types
+        if file is not None:
+            cls.set_file(file, parser=parser() if parser is not None else None)
         if "on_file_change" in vars(cls):
             warnings.warn(
                 f"{cls.__name__}.on_file_change is deprecated; subscribe to {cls.__name__}.file_changed instead.",
