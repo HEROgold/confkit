@@ -59,6 +59,8 @@ class Config(Generic[VT]):
     _parser: ConfkitParser = UNSET
     _file: Path = UNSET
     _has_read_config: bool = False
+    _parser_given: ClassVar[bool] = False
+    """Whether the parser was handed in (set_parser), so the next set_file keeps it instead of picking one."""
     _data_type: BaseDataType[VT]
 
     if TYPE_CHECKING:
@@ -95,26 +97,17 @@ class Config(Generic[VT]):
             msg = "Default value cannot be None when optional is False."
             raise InvalidDefaultError(msg)
 
-        if not self._parser:
-            self._detect_parser()
-
+        self._load_scope()
         self._initialize_data_type(default)
         self._validate_init()
-        self._read_parser()
 
     def __init_subclass__(cls) -> None:
         """Allow for multiple config files/parsers without conflicts.
 
-        ``write_on_edit`` and ``validate_types`` are not copied: a subclass inherits them through normal attribute
-        lookup, so a value set in the class body is kept and a later change on the parent reaches the subclass.
+        Nothing is copied from the parent: a subclass inherits its settings and its scope (file, parser, watcher)
+        through normal attribute lookup, until :meth:`set_file` gives it a scope of its own.
         """
         super().__init_subclass__()
-
-        parent = cls._find_parent()
-
-        cls._parser = parent._parser  # noqa: SLF001
-        cls._file = parent._file  # noqa: SLF001
-        cls._has_read_config = parent._has_read_config  # noqa: SLF001
 
     def __set_name__(self, owner: type, name: str) -> None:
         """Set the name of the attribute to the name of the descriptor."""
@@ -131,6 +124,8 @@ class Config(Generic[VT]):
         # obj_type is the class in which the variable is defined
         # so it can be different than type of VT
         # but we don't need obj or it's type to get the value from config in our case.
+        self._load_scope()
+        self._ensure_option()  # after a rebind, the new file may not hold this setting yet
         if self._watcher.has_changed():
             self.on_file_change(
                 "get",
@@ -143,6 +138,7 @@ class Config(Generic[VT]):
 
     def __set__(self, obj: object, value: VT) -> None:
         """Set the value of the attribute."""
+        self._load_scope()
         if self._watcher.has_changed():
             self.on_file_change("set", self._data_type.value, value)
 
@@ -201,13 +197,30 @@ class Config(Generic[VT]):
         if cls is Config:
             cls._warn_base_class_usage()
         cls._parser = parser
+        cls._parser_given = True
+        cls._has_read_config = False
 
     @classmethod
-    def set_file(cls, file: Path) -> None:
-        """Set the file for ALL descriptors."""
+    def set_file(cls, file: Path, parser: ConfkitParser | None = None) -> None:
+        """Give this class and its subclasses a scope of their own: ``file``, a parser for it, and a watcher.
+
+        The parser is ``parser`` when given, else one picked by the file's extension when a descriptor first
+        needs it. A subclass that never calls ``set_file`` shares this scope, including the parser.
+        Binding the file this class already has keeps the scope as it is.
+        Descriptors created before a rebind use the new file; a setting it lacks gets its default written there.
+        """
         if cls is Config:
             cls._warn_base_class_usage()
+        given = parser is not None or vars(cls).get("_parser_given", False)
+        if not given and vars(cls).get("_file") == file:
+            return
+        if parser is not None:
+            cls._parser = parser
+        elif not given:
+            cls._parser = UNSET
+        cls._parser_given = False
         cls._file = file
+        cls._has_read_config = False
         cls._watcher = FileWatcher(file)
 
     @classmethod
@@ -306,13 +319,6 @@ class Config(Generic[VT]):
             # pyrefly: ignore [bad-assignment]
             self._data_type = BaseDataType[VT].cast_optional(default)
 
-    def _read_parser(self) -> None:
-        """Ensure the parser has read the file at initialization. Avoids rewriting the file when settings are already set."""
-        cls = self.__class__
-        if not cls._has_read_config:
-            self._parser.read(self._file)
-            cls._has_read_config = True
-
     def _validate_init(self) -> None:
         """Validate the config descriptor, ensuring it's properly set up."""
         self.validate_file()
@@ -331,14 +337,26 @@ class Config(Generic[VT]):
             cls._set(self._section, self._setting, self._data_type)
 
     @classmethod
-    def _find_parent(cls) -> type[Config[Any]]:
-        for base in cls.__bases__:
-            if issubclass(base, Config):
-                parent = base
-                break
-        else:
-            parent = Config
-        return parent
+    def _load_scope(cls) -> None:
+        """Give this class's scope a parser that has read its file, once per scope.
+
+        Both are stored on the class that owns the scope, so every class sharing it uses one parser and one read.
+        Reading before anything is written avoids overwriting settings that are already in the file.
+        """
+        owner = cls._scope_owner()
+        if not owner._parser:  # noqa: SLF001
+            owner._detect_parser()  # noqa: SLF001
+        if not owner._has_read_config:  # noqa: SLF001
+            owner._parser.read(owner._file)  # noqa: SLF001
+            owner._has_read_config = True  # noqa: SLF001
+
+    @classmethod
+    def _scope_owner(cls) -> type[Config[Any]]:
+        """Return the nearest class, this one included, that set its own file: the one that owns this scope."""
+        for klass in cls.__mro__:
+            if issubclass(klass, Config) and "_file" in vars(klass):
+                return klass
+        return cls
 
     @classmethod
     def _detect_parser(cls) -> None:
